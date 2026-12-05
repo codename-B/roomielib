@@ -53,6 +53,8 @@ pub enum ClientMessage {
     /// packs a queue id into the high part of its skill gets one count per
     /// queue. The reply is RoomCounts.
     CountRooms { app_key: String, bucket: u32, buckets: u32 },
+    /// Host only: one peer receives it as StateUpdate.
+    SendTo { peer_id: PeerId, blob: Vec<u8> },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

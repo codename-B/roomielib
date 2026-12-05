@@ -284,6 +284,25 @@ pub(crate) fn dispatch(
                 }
             }
         }
+        ClientMessage::SendTo { peer_id, blob } => {
+            let Some(s) = session.as_ref() else {
+                to_send.push(ServerMessage::Error {
+                    message: "not in a room".into(),
+                });
+                return Ok(to_send);
+            };
+            let Some(room_arc) = lookup_room(registry, &s.app_key, &s.room_code) else {
+                return Ok(to_send);
+            };
+            let room = room_arc.lock();
+            if room.host_peer_id != s.peer_id {
+                to_send.push(ServerMessage::Error {
+                    message: "only host can send to a peer".into(),
+                });
+            } else if let Some(info) = room.clients.get(&peer_id) {
+                let _ = info.tx.try_send(ServerMessage::StateUpdate(Bytes::from(blob)));
+            }
+        }
         ClientMessage::RoomControl(rc) => {
             let s = match session.as_ref() {
                 Some(s) => s,
